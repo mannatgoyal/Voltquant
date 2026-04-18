@@ -1,101 +1,297 @@
-# VoltQuant
+# ⚙️ VoltQuant — Dataset Standardization Guide
 
-[![Powered by Kedro](https://img.shields.io/badge/powered_by-kedro-ffc900?logo=kedro)](https://kedro.org)
+---
 
-## Overview
+# 📌 Purpose
 
-This is your new Kedro project, which was generated using `kedro 1.3.1`.
+This document explains how to **standardize battery datasets** in VoltQuant.
 
-Take a look at the [Kedro documentation](https://docs.kedro.org) to get started.
+⚠️ This is the **most important step** in Phase 1.
+All future ML models depend on clean, consistent data.
 
-## Rules and guidelines
+---
 
-In order to get the best out of the template:
+# 🎯 Goal
 
-* Don't remove any lines from the `.gitignore` file we provide
-* Make sure your results can be reproduced by following a data engineering convention
-* Don't commit data to your repository
-* Don't commit any credentials or your local configuration to your repository. Keep all your credentials and local configuration in `conf/local/`
+Convert all datasets into a **common schema**:
 
-## How to install dependencies
-
-Declare any dependencies in `requirements.txt` for `pip` installation.
-
-To install them, run:
-
-```
-pip install -r requirements.txt
+```text
+voltage | temperature | current | cycle | time
 ```
 
-## How to run your Kedro pipeline
+---
 
-You can run your Kedro project with:
+# 🚨 Problem
 
-```
-kedro run
-```
+Battery datasets (NASA, EV datasets, etc.) are:
 
-## How to test your Kedro project
+* inconsistent column names
+* different units
+* missing fields
+* different formats
 
-Have a look at the file `tests/test_run.py` for instructions on how to write your tests. You can run your tests as follows:
+---
 
-```
-pytest
-```
+# ✅ Solution
 
-You can configure the coverage threshold in your project's `pyproject.toml` file under the `[tool.coverage.report]` section.
+We use a **mapping-based standardization system**.
 
+Instead of editing raw data manually:
 
-## Project dependencies
-
-To see and update the dependency requirements for your project use `requirements.txt`. You can install the project requirements with `pip install -r requirements.txt`.
-
-[Further information about project dependencies](https://docs.kedro.org/en/stable/kedro_project_setup/dependencies.html#project-specific-dependencies)
-
-## How to work with Kedro and notebooks
-
-> Note: Using `kedro jupyter` or `kedro ipython` to run your notebook provides these variables in scope: `context`, 'session', `catalog`, and `pipelines`.
->
-> Jupyter, JupyterLab, and IPython are already included in the project requirements by default, so once you have run `pip install -r requirements.txt` you will not need to take any extra steps before you use them.
-
-### Jupyter
-To use Jupyter notebooks in your Kedro project, you need to install Jupyter:
-
-```
-pip install jupyter
+```text
+Raw Dataset → Mapping → Standardized Dataset
 ```
 
-After installing Jupyter, you can start a local notebook server:
+---
 
-```
-kedro jupyter notebook
-```
+# 🧠 Key Concept
 
-### JupyterLab
-To use JupyterLab, you need to install it:
+We define how each dataset maps to the standard format.
 
-```
-pip install jupyterlab
-```
+Example:
 
-You can also start JupyterLab:
-
-```
-kedro jupyter lab
-```
-
-### IPython
-And if you want to run an IPython session:
-
-```
-kedro ipython
+```python
+{
+    "Voltage_measured": "voltage",
+    "Temperature_measured": "temperature",
+    "Current_measured": "current",
+    "Cycle_Index": "cycle",
+    "Time": "time"
+}
 ```
 
-### How to ignore notebook output cells in `git`
-To automatically strip out all output cell contents before committing to `git`, you can use tools like [`nbstripout`](https://github.com/kynan/nbstripout). For example, you can add a hook in `.git/config` with `nbstripout --install`. This will run `nbstripout` before anything is committed to `git`.
+---
 
-> *Note:* Your output cells will be retained locally.
+# ⚙️ Implementation Steps
 
-## Package your Kedro project
+---
 
-[Further information about building project documentation and packaging your project](https://docs.kedro.org/en/stable/deploy/package_a_project/#package-an-entire-kedro-project)
+## 🔹 Step 1 — Create standardization module
+
+Create file:
+
+```bash
+src/voltquant/nodes/standardize.py
+```
+
+---
+
+### Paste this code:
+
+```python
+import pandas as pd
+
+STANDARD_COLUMNS = ["voltage", "temperature", "current", "cycle", "time"]
+
+def standardize_dataset(df: pd.DataFrame, column_mapping: dict):
+    """
+    Convert dataset into standard schema using mapping
+    """
+
+    # Rename columns
+    df = df.rename(columns=column_mapping)
+
+    # Keep only required columns
+    df = df[[col for col in STANDARD_COLUMNS if col in df.columns]]
+
+    # Add missing columns
+    for col in STANDARD_COLUMNS:
+        if col not in df.columns:
+            df[col] = None
+
+    # Reorder columns
+    df = df[STANDARD_COLUMNS]
+
+    return df
+```
+
+---
+
+## 🔹 Step 2 — Create dataset-specific mapping
+
+Each dataset needs its own mapping.
+
+Example (NASA dataset):
+
+```python
+mapping = {
+    "Voltage_measured": "voltage",
+    "Temperature_measured": "temperature",
+    "Current_measured": "current",
+    "Cycle_Index": "cycle",
+    "Time": "time"
+}
+```
+
+---
+
+## 🔹 Step 3 — Create standardization pipeline
+
+### nodes.py
+
+```python
+from voltquant.nodes.standardize import standardize_dataset
+
+def standardize_data(df):
+    mapping = {
+        "Voltage_measured": "voltage",
+        "Temperature_measured": "temperature",
+        "Current_measured": "current",
+        "Cycle_Index": "cycle",
+        "Time": "time"
+    }
+
+    return standardize_dataset(df, mapping)
+```
+
+---
+
+### pipeline.py
+
+```python
+from kedro.pipeline import Pipeline, node
+from .nodes import standardize_data
+
+def create_pipeline(**kwargs):
+    return Pipeline([
+        node(standardize_data, "raw_data", "standardized_data"),
+    ])
+```
+
+---
+
+## 🔹 Step 4 — Register pipeline
+
+Update:
+
+```python
+src/voltquant/pipeline_registry.py
+```
+
+```python
+from voltquant.pipelines.preprocessing.pipeline import create_pipeline as preprocessing_pipeline
+from voltquant.pipelines.standardization.pipeline import create_pipeline as standardization_pipeline
+
+def register_pipelines():
+    return {
+        "__default__": preprocessing_pipeline(),
+        "preprocessing": preprocessing_pipeline(),
+        "standardization": standardization_pipeline(),
+    }
+```
+
+---
+
+## 🔹 Step 5 — Update catalog
+
+Edit:
+
+```yaml
+conf/base/catalog.yml
+```
+
+Add:
+
+```yaml
+raw_data:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/raw.csv
+
+standardized_data:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/standardized.csv
+```
+
+---
+
+## 🔹 Step 6 — Run pipeline
+
+```bash
+kedro run --pipeline standardization
+```
+
+---
+
+# 👥 Team Responsibilities
+
+Each team member must:
+
+1. Select one dataset
+2. Analyze:
+
+   * column names
+   * units
+   * missing values
+3. Create a mapping dictionary
+4. Run standardization
+5. Verify output
+
+---
+
+# ⚠️ Rules (STRICT)
+
+* ❌ Do NOT edit raw datasets manually
+
+* ❌ Do NOT push large datasets to GitHub
+
+* ❌ Do NOT change schema format
+
+* ✅ Always use mapping
+
+* ✅ Keep transformations reproducible
+
+* ✅ Write clean code
+
+---
+
+# 🧪 Output
+
+Final dataset will be stored in:
+
+```text
+data/02_intermediate/standardized.csv
+```
+
+---
+
+# 🚀 Why this matters
+
+If this step is weak:
+
+❌ Models will fail
+❌ Results will be inconsistent
+❌ Project becomes unscalable
+
+If done properly:
+
+✅ Clean ML pipeline
+✅ Easy dataset expansion
+✅ Research-grade system
+
+---
+
+# 🔥 Next Steps
+
+After standardization:
+
+* Dataset merging
+* Unit normalization
+* Feature engineering (PCA)
+* ML models
+
+---
+
+# 🧠 Pro Tip
+
+Do NOT rush this step.
+
+> Good data = good models
+> Bad data = useless system
+
+---
+
+# 📌 Final Note
+
+This is not just preprocessing.
+
+This is the **foundation of the entire VoltQuant system**.
