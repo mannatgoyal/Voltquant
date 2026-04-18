@@ -1,0 +1,14 @@
+data1:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/data1.csv
+
+data2:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/data2.csv
+
+augmented_data:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/augmented.csv# Here you can define all your datasets by using simple YAML syntax.
+#
+# Documentation for this file format can be found in "The Data Catalog"
+# Link: https://docs.kedro.org/en/stable/catalog-data/introduction/#data-catalog
