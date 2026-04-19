@@ -1,14 +1,34 @@
-data1:
-  type: pandas.CSVDataset
-  filepath: data/01_raw/data1.csv
+# ─────────────────────────────────────────────────────────────
+# VoltQuant — Data Catalog
+# ─────────────────────────────────────────────────────────────
 
-data2:
+# ── RAW INPUT ────────────────────────────────────────────────
+ev_raw:
   type: pandas.CSVDataset
-  filepath: data/01_raw/data2.csv
+  filepath: data/01_raw/ev_battery_degradation_v1.csv
 
-augmented_data:
+# ── INTERMEDIATE STAGES ──────────────────────────────────────
+ev_dropped:
   type: pandas.CSVDataset
-  filepath: data/02_intermediate/augmented.csv# Here you can define all your datasets by using simple YAML syntax.
-#
-# Documentation for this file format can be found in "The Data Catalog"
-# Link: https://docs.kedro.org/en/stable/catalog-data/introduction/#data-catalog
+  filepath: data/02_intermediate/ev_dropped.csv
+
+ev_renamed:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/ev_renamed.csv
+
+ev_no_nulls:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/ev_no_nulls.csv
+
+ev_engineered:
+  type: pandas.CSVDataset
+  filepath: data/03_primary/ev_engineered.csv
+
+ev_labeled:
+  type: pandas.CSVDataset
+  filepath: data/03_primary/ev_labeled.csv
+
+# ── FINAL OUTPUT ─────────────────────────────────────────────
+ev_cleaned:
+  type: pandas.CSVDataset
+  filepath: data/04_feature/ev_cleaned.csv

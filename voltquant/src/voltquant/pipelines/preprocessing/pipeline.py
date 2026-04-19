@@ -1,9 +1,56 @@
-from kedro.pipeline import Pipeline, node
-from .nodes import merge_datasets, clean_data, apply_gan
+"""
+VoltQuant — Preprocessing Pipeline Definition
+Wires all nodes into a Kedro pipeline.
+"""
 
-def create_pipeline(**kwargs):
-    return Pipeline([
-        node(merge_datasets, ["data1", "data2"], "merged_data"),
-        node(clean_data, "merged_data", "clean_data"),
-        node(apply_gan, "clean_data", "augmented_data"),
+from kedro.pipeline import Pipeline, node, pipeline
+
+from .nodes import (
+    drop_irrelevant_columns,
+    rename_columns,
+    handle_missing_values,
+    engineer_features,
+    create_labels,
+    select_final_features,
+)
+
+
+def create_pipeline(**kwargs) -> Pipeline:
+    return pipeline([
+        node(
+            func=drop_irrelevant_columns,
+            inputs="ev_raw",
+            outputs="ev_dropped",
+            name="drop_irrelevant_columns_node",
+        ),
+        node(
+            func=rename_columns,
+            inputs="ev_dropped",
+            outputs="ev_renamed",
+            name="rename_columns_node",
+        ),
+        node(
+            func=handle_missing_values,
+            inputs="ev_renamed",
+            outputs="ev_no_nulls",
+            name="handle_missing_values_node",
+        ),
+        node(
+            func=engineer_features,
+            inputs="ev_no_nulls",
+            outputs="ev_engineered",
+            name="engineer_features_node",
+        ),
+        node(
+            func=create_labels,
+            inputs="ev_engineered",
+            outputs="ev_labeled",
+            name="create_labels_node",
+        ),
+        node(
+            func=select_final_features,
+            inputs="ev_labeled",
+            outputs="ev_cleaned",
+            name="select_final_features_node",
+        ),
     ])
