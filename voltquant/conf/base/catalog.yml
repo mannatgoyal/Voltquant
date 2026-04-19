@@ -32,3 +32,13 @@ ev_labeled:
 ev_cleaned:
   type: pandas.CSVDataset
   filepath: data/04_feature/ev_cleaned.csv
+
+  # -------- PHASE 2 --------
+
+synthetic_data:
+  type: pandas.CSVDataset
+  filepath: data/03_primary/synthetic.csv
+
+ev_phase2:
+  type: pandas.CSVDataset
+  filepath: data/05_model_input/ev_phase2.csv

@@ -60,8 +60,12 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def create_labels(df: pd.DataFrame) -> pd.DataFrame:
-    """Binary classification: 1 = Risk (SOH < 0.8), 0 = Safe."""
-    df["Label"] = (df["SOH"] < 0.8).astype(int)
+    """Binary classification: 1 = Risk, 0 = Safe."""
+    df["Label"] = (
+        (df["SOH"] < 95) |
+        (df["Temperature"] > 40) |
+        (df["Resistance"] > df["Resistance"].mean())
+    ).astype(int)
     counts = df["Label"].value_counts()
     total  = len(df)
     print(f"[create_labels] Class distribution:")
